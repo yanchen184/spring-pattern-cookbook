@@ -2,7 +2,11 @@ package com.interview.api.exception;
 
 import com.interview.api.dto.response.ApiResponse;
 import com.interview.api.dto.response.ApiResponse.ErrorDetails;
+import com.interview.api.ratelimit.dto.RateLimitErrorResponse;
+import com.interview.api.ratelimit.dto.RateLimitExceededException;
+import com.interview.api.ratelimit.dto.RateLimitInfo;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,6 +66,34 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(ex.getMessage(), errorDetails));
+    }
+
+    /**
+     * Handle RateLimitExceededException
+     * Returns HTTP 429 Too Many Requests with rate limit details
+     */
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<RateLimitErrorResponse> handleRateLimitExceededException(
+            RateLimitExceededException ex,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        log.warn("Rate limit exceeded for key '{}' - Path: {}, Limit: {}, Current usage: {}",
+                ex.getKey(), request.getRequestURI(), ex.getLimit(), ex.getCurrentUsage());
+
+        RateLimitInfo info = ex.getRateLimitInfo();
+
+        // Set rate limit headers
+        response.setHeader("X-RateLimit-Limit", String.valueOf(info.getLimit()));
+        response.setHeader("X-RateLimit-Remaining", "0");
+        response.setHeader("X-RateLimit-Reset", String.valueOf(info.getResetAt()));
+        response.setHeader("Retry-After", String.valueOf(info.getRetryAfterSeconds()));
+
+        RateLimitErrorResponse errorResponse = RateLimitErrorResponse.fromRateLimitInfo(info);
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(errorResponse);
     }
 
     /**

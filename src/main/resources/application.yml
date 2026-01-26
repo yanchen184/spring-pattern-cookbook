@@ -67,7 +67,22 @@ spring:
 app:
   version: 1.0.0
   rate-limit:
-    requests-per-hour: 5000
+    # Enable or disable rate limiting globally
+    enabled: true
+    # Default rate limit: 5000 requests per hour per user
+    default-limit: 5000
+    # Time window in seconds (3600 = 1 hour)
+    default-window-seconds: 3600
+    # Key prefix for rate limit buckets
+    key-prefix: "rate_limit:"
+    # Cleanup interval for expired entries (in seconds)
+    cleanup-interval-seconds: 300
+    # Algorithm: sliding-window-log (precise) or sliding-window-counter (memory efficient)
+    algorithm: sliding-window-log
+    # Include rate limit headers in all responses
+    include-headers: true
+    # Paths to exclude from rate limiting
+    exclude-paths: "/actuator/**,/health,/info"
   data-export:
     cron: "0 0/30 * * * ?"  # Every 30 minutes
 
