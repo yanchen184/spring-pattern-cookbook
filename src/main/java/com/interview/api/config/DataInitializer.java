@@ -45,9 +45,9 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // Create Users
-        User user1 = userRepository.save(User.builder().username("john_doe").build());
-        User user2 = userRepository.save(User.builder().username("jane_smith").build());
-        User user3 = userRepository.save(User.builder().username("bob_wilson").build());
+        User user1 = userRepository.save(User.builder().username("john_doe").email("john.doe@example.com").build());
+        User user2 = userRepository.save(User.builder().username("jane_smith").email("jane.smith@example.com").build());
+        User user3 = userRepository.save(User.builder().username("bob_wilson").email("bob.wilson@example.com").build());
         log.info("Created {} users", 3);
 
         // Create Product Categories

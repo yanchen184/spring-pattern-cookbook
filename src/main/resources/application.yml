@@ -78,3 +78,6 @@ logging:
     com.interview.api: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  notification:
+    email:
+      enabled: false

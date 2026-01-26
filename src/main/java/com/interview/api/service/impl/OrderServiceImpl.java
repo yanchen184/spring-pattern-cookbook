@@ -8,12 +8,16 @@ import com.interview.api.entity.Order;
 import com.interview.api.entity.Product;
 import com.interview.api.entity.User;
 import com.interview.api.exception.types.ResourceNotFoundException;
+import com.interview.api.notification.event.OrderCancelledEvent;
+import com.interview.api.notification.event.OrderCreatedEvent;
+import com.interview.api.notification.event.OrderShippedEvent;
 import com.interview.api.repository.OrderRepository;
 import com.interview.api.repository.ProductRepository;
 import com.interview.api.repository.UserRepository;
 import com.interview.api.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +37,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -44,14 +49,14 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", request.getUserId());
-                    return ResourceNotFoundException.user(request.getUserId());
+                    return new ResourceNotFoundException("User", "userId", request.getUserId());
                 });
 
         // Validate and fetch product with category
         Product product = productRepository.findByIdWithCategory(request.getProductId())
                 .orElseThrow(() -> {
                     log.warn("Product not found with ID: {}", request.getProductId());
-                    return ResourceNotFoundException.product(request.getProductId());
+                    return new ResourceNotFoundException("Product", "productId", request.getProductId());
                 });
 
         // Create order
@@ -67,6 +72,8 @@ public class OrderServiceImpl implements OrderService {
         log.info("Order created successfully with ID: {}, totalCost: {}",
                 savedOrder.getOrderId(), savedOrder.calculateTotalCost());
 
+        publishOrderCreatedEvent(savedOrder);
+
         return OrderResponse.fromEntity(savedOrder);
     }
 
@@ -75,11 +82,14 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse updateOrder(Long orderId, UpdateOrderRequest request) {
         log.debug("Updating order with ID: {}", orderId);
 
+        Order.OrderStatus previousStatus = null;
         Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> {
                     log.warn("Order not found with ID: {}", orderId);
-                    return ResourceNotFoundException.order(orderId);
+                    return new ResourceNotFoundException("Order", "orderId", orderId);
                 });
+
+        previousStatus = order.getStatus();
 
         // Update order amount if provided
         if (request.getOrderAmount() != null) {
@@ -93,7 +103,7 @@ public class OrderServiceImpl implements OrderService {
             Product newProduct = productRepository.findByIdWithCategory(request.getProductId())
                     .orElseThrow(() -> {
                         log.warn("Product not found with ID: {}", request.getProductId());
-                        return ResourceNotFoundException.product(request.getProductId());
+                        return new ResourceNotFoundException("Product", "productId", request.getProductId());
                     });
             log.debug("Updating product from {} to {}",
                     order.getProduct().getProductId(), request.getProductId());
@@ -111,6 +121,8 @@ public class OrderServiceImpl implements OrderService {
 
         log.info("Order updated successfully with ID: {}", updatedOrder.getOrderId());
 
+        publishStatusChangeEvents(updatedOrder, previousStatus, request.getStatus());
+
         return OrderResponse.fromEntity(updatedOrder);
     }
 
@@ -121,7 +133,7 @@ public class OrderServiceImpl implements OrderService {
 
         if (!orderRepository.existsById(orderId)) {
             log.warn("Order not found with ID: {}", orderId);
-            throw ResourceNotFoundException.order(orderId);
+            throw new ResourceNotFoundException("Order", "orderId", orderId);
         }
 
         orderRepository.deleteById(orderId);
@@ -137,7 +149,7 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", userId);
-                    return ResourceNotFoundException.user(userId);
+                    return new ResourceNotFoundException("User", "userId", userId);
                 });
 
         // Fetch orders with product and category (eager loading to avoid N+1)
@@ -167,12 +179,37 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse getOrderById(Long orderId) {
         log.debug("Fetching order with ID: {}", orderId);
 
+        
         Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> {
                     log.warn("Order not found with ID: {}", orderId);
-                    return ResourceNotFoundException.order(orderId);
+                    return new ResourceNotFoundException("Order", "orderId", orderId);
                 });
 
+        
+
         return OrderResponse.fromEntity(order);
+    }
+
+    private void publishOrderCreatedEvent(Order order) {
+        log.debug("Publishing OrderCreatedEvent for Order ID: {}", order.getOrderId());
+        eventPublisher.publishEvent(new OrderCreatedEvent(this, order));
+    }
+
+    private void publishStatusChangeEvents(Order order, Order.OrderStatus previousStatus, Order.OrderStatus newStatus) {
+        if (newStatus == null || newStatus == previousStatus) {
+            return;
+        }
+        switch (newStatus) {
+            case SHIPPED -> {
+                log.debug("Publishing OrderShippedEvent for Order ID: {}", order.getOrderId());
+                eventPublisher.publishEvent(new OrderShippedEvent(this, order));
+            }
+            case CANCELLED -> {
+                log.debug("Publishing OrderCancelledEvent for Order ID: {}", order.getOrderId());
+                eventPublisher.publishEvent(new OrderCancelledEvent(this, order));
+            }
+            default -> log.debug("No notification event for status change to: {}", newStatus);
+        }
     }
 }
