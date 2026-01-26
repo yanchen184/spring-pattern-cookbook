@@ -69,12 +69,22 @@ app:
   rate-limit:
     requests-per-hour: 5000
   data-export:
-    cron: "0 0/30 * * * ?"  # Every 30 minutes
+    enabled: true                                    # Enable/disable data export
+    cron: "0 0/30 * * * ?"                          # Every 30 minutes
+    batch-size: 100                                  # Number of orders per batch
+    analytics-api-url: ${ANALYTICS_API_URL:http://localhost:8082/api/v1}  # Analytics system URL
+    api-key: ${ANALYTICS_API_KEY:}                  # API key for analytics system
+    timeout-ms: 30000                               # HTTP timeout in milliseconds
+    retry-max-attempts: 3                           # Max retry attempts for failed requests
+    retry-delay-ms: 2000                            # Initial delay between retries
+    retry-failed-on-schedule: true                  # Retry failed records on each scheduled run
 
 # Logging
 logging:
   level:
     root: INFO
     com.interview.api: DEBUG
+    com.interview.api.scheduler: INFO
+    net.javacrumbs.shedlock: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
