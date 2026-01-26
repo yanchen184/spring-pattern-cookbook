@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -63,4 +64,48 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
            "JOIN FETCH p.productCategory " +
            "ORDER BY o.createdAt DESC")
     List<Order> findAllWithDetails();
+
+    /**
+     * Find orders created within a time range with full details.
+     * Used for scheduled data export.
+     *
+     * @param startTime the start of the time range (exclusive)
+     * @param endTime the end of the time range (inclusive)
+     * @return list of orders within the time range
+     */
+    @Query("SELECT o FROM Order o " +
+           "JOIN FETCH o.user " +
+           "JOIN FETCH o.product p " +
+           "JOIN FETCH p.productCategory " +
+           "WHERE o.createdAt > :startTime AND o.createdAt <= :endTime " +
+           "ORDER BY o.createdAt ASC")
+    List<Order> findByCreatedAtBetweenWithDetails(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * Find orders by their IDs with full details.
+     * Used for retry mechanism.
+     *
+     * @param orderIds the list of order IDs
+     * @return list of orders
+     */
+    @Query("SELECT o FROM Order o " +
+           "JOIN FETCH o.user " +
+           "JOIN FETCH o.product p " +
+           "JOIN FETCH p.productCategory " +
+           "WHERE o.orderId IN :orderIds")
+    List<Order> findByOrderIdInWithDetails(@Param("orderIds") List<Long> orderIds);
+
+    /**
+     * Count orders created within a time range.
+     *
+     * @param startTime the start of the time range
+     * @param endTime the end of the time range
+     * @return count of orders
+     */
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt > :startTime AND o.createdAt <= :endTime")
+    long countByCreatedAtBetween(
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime);
 }
