@@ -85,7 +85,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/interview_db
     username: root
-    password: your_password
+    password: 123456
 ```
 
 ### Run Application

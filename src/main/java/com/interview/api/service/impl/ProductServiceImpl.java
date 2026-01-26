@@ -2,7 +2,7 @@ package com.interview.api.service.impl;
 
 import com.interview.api.dto.response.ProductResponse;
 import com.interview.api.entity.Product;
-import com.interview.api.exception.ResourceNotFoundException;
+import com.interview.api.exception.types.ResourceNotFoundException;
 import com.interview.api.repository.ProductRepository;
 import com.interview.api.service.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findByIdWithCategory(productId)
                 .orElseThrow(() -> {
                     log.warn("Product not found with ID: {}", productId);
-                    return new ResourceNotFoundException("Product", "productId", productId);
+                    return ResourceNotFoundException.product(productId);
                 });
 
         log.debug("Found product: {} with category: {}",
