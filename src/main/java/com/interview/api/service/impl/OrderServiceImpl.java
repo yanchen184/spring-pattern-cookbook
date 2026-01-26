@@ -7,7 +7,7 @@ import com.interview.api.dto.response.UserOrdersResponse;
 import com.interview.api.entity.Order;
 import com.interview.api.entity.Product;
 import com.interview.api.entity.User;
-import com.interview.api.exception.ResourceNotFoundException;
+import com.interview.api.exception.types.ResourceNotFoundException;
 import com.interview.api.repository.OrderRepository;
 import com.interview.api.repository.ProductRepository;
 import com.interview.api.repository.UserRepository;
@@ -44,14 +44,14 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", request.getUserId());
-                    return new ResourceNotFoundException("User", "userId", request.getUserId());
+                    return ResourceNotFoundException.user(request.getUserId());
                 });
 
         // Validate and fetch product with category
         Product product = productRepository.findByIdWithCategory(request.getProductId())
                 .orElseThrow(() -> {
                     log.warn("Product not found with ID: {}", request.getProductId());
-                    return new ResourceNotFoundException("Product", "productId", request.getProductId());
+                    return ResourceNotFoundException.product(request.getProductId());
                 });
 
         // Create order
@@ -78,7 +78,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> {
                     log.warn("Order not found with ID: {}", orderId);
-                    return new ResourceNotFoundException("Order", "orderId", orderId);
+                    return ResourceNotFoundException.order(orderId);
                 });
 
         // Update order amount if provided
@@ -93,7 +93,7 @@ public class OrderServiceImpl implements OrderService {
             Product newProduct = productRepository.findByIdWithCategory(request.getProductId())
                     .orElseThrow(() -> {
                         log.warn("Product not found with ID: {}", request.getProductId());
-                        return new ResourceNotFoundException("Product", "productId", request.getProductId());
+                        return ResourceNotFoundException.product(request.getProductId());
                     });
             log.debug("Updating product from {} to {}",
                     order.getProduct().getProductId(), request.getProductId());
@@ -121,7 +121,7 @@ public class OrderServiceImpl implements OrderService {
 
         if (!orderRepository.existsById(orderId)) {
             log.warn("Order not found with ID: {}", orderId);
-            throw new ResourceNotFoundException("Order", "orderId", orderId);
+            throw ResourceNotFoundException.order(orderId);
         }
 
         orderRepository.deleteById(orderId);
@@ -137,7 +137,7 @@ public class OrderServiceImpl implements OrderService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", userId);
-                    return new ResourceNotFoundException("User", "userId", userId);
+                    return ResourceNotFoundException.user(userId);
                 });
 
         // Fetch orders with product and category (eager loading to avoid N+1)
@@ -170,7 +170,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> {
                     log.warn("Order not found with ID: {}", orderId);
-                    return new ResourceNotFoundException("Order", "orderId", orderId);
+                    return ResourceNotFoundException.order(orderId);
                 });
 
         return OrderResponse.fromEntity(order);

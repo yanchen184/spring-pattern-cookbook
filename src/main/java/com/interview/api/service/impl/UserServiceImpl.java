@@ -1,7 +1,7 @@
 package com.interview.api.service.impl;
 
 import com.interview.api.entity.User;
-import com.interview.api.exception.ResourceNotFoundException;
+import com.interview.api.exception.types.ResourceNotFoundException;
 import com.interview.api.repository.OrderRepository;
 import com.interview.api.repository.UserRepository;
 import com.interview.api.service.UserService;
@@ -31,7 +31,7 @@ public class UserServiceImpl implements UserService {
         // Validate user exists
         if (!userRepository.existsById(userId)) {
             log.warn("User not found with ID: {}", userId);
-            throw new ResourceNotFoundException("User", "userId", userId);
+            throw ResourceNotFoundException.user(userId);
         }
 
         // Count orders before deletion for logging
@@ -55,7 +55,7 @@ public class UserServiceImpl implements UserService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> {
                     log.warn("User not found with ID: {}", userId);
-                    return new ResourceNotFoundException("User", "userId", userId);
+                    return ResourceNotFoundException.user(userId);
                 });
     }
 
