@@ -1,4 +1,4 @@
-﻿package com.interview.api.service.impl;
+package com.interview.api.service.impl;
 
 import com.interview.api.calculator.dto.PriceBreakdown;
 import com.interview.api.calculator.service.PriceCalculationService;
@@ -41,20 +41,11 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request) {
-        log.debug("Creating order for user: {}, product: {}, amount: {}",
-                request.getUserId(), request.getProductId(), request.getOrderAmount());
-
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> {
-                    log.warn("User not found with ID: {}", request.getUserId());
-                    return ResourceNotFoundException.user(request.getUserId());
-                });
+                .orElseThrow(() -> ResourceNotFoundException.user(request.getUserId()));
 
         Product product = productRepository.findByIdWithCategory(request.getProductId())
-                .orElseThrow(() -> {
-                    log.warn("Product not found with ID: {}", request.getProductId());
-                    return ResourceNotFoundException.product(request.getProductId());
-                });
+                .orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
 
         Order order = Order.builder()
                 .user(user)
@@ -66,9 +57,6 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.save(order);
         PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(savedOrder);
 
-        log.info("Order created successfully with ID: {}, totalCost: {}, calculator: {}",
-                savedOrder.getOrderId(), breakdown.getTotalCost(), breakdown.getCalculatorType());
-
         publishOrderCreatedEvent(savedOrder);
 
         return OrderResponse.fromEntity(savedOrder, breakdown);
@@ -77,27 +65,22 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponse updateOrder(Long orderId, UpdateOrderRequest request) {
-        log.debug("Updating order with ID: {}", orderId);
-
         Order order = orderRepository.findByIdWithDetails(orderId)
-                .orElseThrow(() -> {
-                    log.warn("Order not found with ID: {}", orderId);
-                    return ResourceNotFoundException.order(orderId);
-                });
+                .orElseThrow(() -> ResourceNotFoundException.order(orderId));
 
         Order.OrderStatus previousStatus = order.getStatus();
 
-        if (request.getOrderAmount() \!= null) {
+        if (request.getOrderAmount() != null) {
             order.setOrderAmount(request.getOrderAmount());
         }
 
-        if (request.getProductId() \!= null) {
+        if (request.getProductId() != null) {
             Product newProduct = productRepository.findByIdWithCategory(request.getProductId())
                     .orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
             order.setProduct(newProduct);
         }
 
-        if (request.getStatus() \!= null) {
+        if (request.getStatus() != null) {
             order.setStatus(request.getStatus());
         }
 
@@ -112,7 +95,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void deleteOrder(Long orderId) {
-        if (\!orderRepository.existsById(orderId)) {
+        if (!orderRepository.existsById(orderId)) {
             throw ResourceNotFoundException.order(orderId);
         }
         orderRepository.deleteById(orderId);
