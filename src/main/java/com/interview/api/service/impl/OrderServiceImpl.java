@@ -1,5 +1,7 @@
 package com.interview.api.service.impl;
 
+import com.interview.api.calculator.dto.PriceBreakdown;
+import com.interview.api.calculator.service.PriceCalculationService;
 import com.interview.api.dto.request.CreateOrderRequest;
 import com.interview.api.dto.request.UpdateOrderRequest;
 import com.interview.api.dto.response.OrderResponse;
@@ -33,6 +35,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
+    private final PriceCalculationService priceCalculationService;
 
     @Override
     @Transactional
@@ -64,10 +67,13 @@ public class OrderServiceImpl implements OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
-        log.info("Order created successfully with ID: {}, totalCost: {}",
-                savedOrder.getOrderId(), savedOrder.calculateTotalCost());
+        // Use Strategy Pattern calculator for pricing
+        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(savedOrder);
 
-        return OrderResponse.fromEntity(savedOrder);
+        log.info("Order created successfully with ID: {}, totalCost: {}, calculator: {}",
+                savedOrder.getOrderId(), breakdown.getTotalCost(), breakdown.getCalculatorType());
+
+        return OrderResponse.fromEntity(savedOrder, breakdown);
     }
 
     @Override
@@ -109,9 +115,13 @@ public class OrderServiceImpl implements OrderService {
 
         Order updatedOrder = orderRepository.save(order);
 
-        log.info("Order updated successfully with ID: {}", updatedOrder.getOrderId());
+        // Use Strategy Pattern calculator for pricing
+        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(updatedOrder);
 
-        return OrderResponse.fromEntity(updatedOrder);
+        log.info("Order updated successfully with ID: {}, totalCost: {}",
+                updatedOrder.getOrderId(), breakdown.getTotalCost());
+
+        return OrderResponse.fromEntity(updatedOrder, breakdown);
     }
 
     @Override
@@ -143,9 +153,12 @@ public class OrderServiceImpl implements OrderService {
         // Fetch orders with product and category (eager loading to avoid N+1)
         List<Order> orders = orderRepository.findByUserIdWithProductAndCategory(userId);
 
-        // Convert to response DTOs
+        // Convert to response DTOs with Strategy Pattern pricing
         List<OrderResponse> orderResponses = orders.stream()
-                .map(OrderResponse::fromEntity)
+                .map(order -> {
+                    PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
+                    return OrderResponse.fromEntity(order, breakdown);
+                })
                 .collect(Collectors.toList());
 
         // Build response with summary
@@ -173,6 +186,9 @@ public class OrderServiceImpl implements OrderService {
                     return new ResourceNotFoundException("Order", "orderId", orderId);
                 });
 
-        return OrderResponse.fromEntity(order);
+        // Use Strategy Pattern calculator for pricing
+        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
+
+        return OrderResponse.fromEntity(order, breakdown);
     }
 }
