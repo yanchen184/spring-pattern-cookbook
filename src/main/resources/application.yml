@@ -71,6 +71,31 @@ app:
   data-export:
     cron: "0 0/30 * * * ?"  # Every 30 minutes
 
+  # Tax Rate Integration Configuration
+  tax-rate:
+    api:
+      base-url: ${TAX_RATE_API_URL:http://localhost:8081/api/v1}
+      api-key: ${TAX_RATE_API_KEY:}
+      timeout-seconds: 30
+    cache:
+      ttl-seconds: 3600  # 1 hour cache TTL
+      event-id-retention-minutes: 30
+    sync:
+      enabled: true
+      initial-load-enabled: true
+      cron: "0 0 * * * ?"  # Every hour
+      validation-interval-ms: 900000  # 15 minutes
+      max-consecutive-failures: 3
+
+  # Webhook Configuration
+  webhook:
+    secret-key: ${WEBHOOK_SECRET_KEY:your-webhook-secret-key-change-in-production}
+    timestamp-tolerance-seconds: 300  # 5 minutes
+    ip-whitelist-enabled: false
+    ip-whitelist: ${WEBHOOK_IP_WHITELIST:}
+    request-body-cache:
+      enabled: true
+
 # Logging
 logging:
   level:
