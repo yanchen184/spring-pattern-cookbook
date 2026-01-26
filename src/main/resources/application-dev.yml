@@ -1,0 +1,10 @@
+# Development Profile Configuration
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+logging:
+  level:
+    com.interview.api: DEBUG
