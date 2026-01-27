@@ -8,26 +8,28 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+
 /**
  * User Repository
  * Provides data access operations for User entity
  */
 @Repository
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<User, Long>
+{
 
-    /**
-     * Find user by username
-     */
-    Optional<User> findByUsername(String username);
+	/**
+	 * Find user by username
+	 */
+	Optional<User> findByUsername(String username);
 
-    /**
-     * Check if username already exists
-     */
-    boolean existsByUsername(String username);
+	/**
+	 * Check if username already exists
+	 */
+	boolean existsByUsername(String username);
 
-    /**
-     * Find user with orders eagerly loaded
-     */
-    @Query("SELECT u FROM User u LEFT JOIN FETCH u.orders WHERE u.userId = :userId")
-    Optional<User> findByIdWithOrders(@Param("userId") Long userId);
+	/**
+	 * Find user with orders eagerly loaded
+	 */
+	@Query("SELECT u FROM User u LEFT JOIN FETCH u.orders WHERE u.userId = :userId")
+	Optional<User> findByIdWithOrders(@Param("userId") Long userId);
 }

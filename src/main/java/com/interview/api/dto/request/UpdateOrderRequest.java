@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+
 /**
  * Request DTO for updating an existing order
  * All fields are optional for PATCH operation
@@ -15,12 +16,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class UpdateOrderRequest {
+public class UpdateOrderRequest
+{
 
-    @Min(value = 1, message = "Order amount must be at least 1")
-    private Integer orderAmount;
+	@Min(value = 1, message = "Order amount must be at least 1")
+	private Integer orderAmount;
 
-    private Long productId;
+	private Long productId;
 
-    private OrderStatus status;
+	private OrderStatus status;
 }

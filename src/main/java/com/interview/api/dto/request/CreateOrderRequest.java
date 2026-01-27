@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+
 /**
  * Request DTO for creating a new order
  */
@@ -14,15 +15,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CreateOrderRequest {
+public class CreateOrderRequest
+{
 
-    @NotNull(message = "User ID is required")
-    private Long userId;
+	@NotNull(message = "User ID is required")
+	private Long userId;
 
-    @NotNull(message = "Product ID is required")
-    private Long productId;
+	@NotNull(message = "Product ID is required")
+	private Long productId;
 
-    @NotNull(message = "Order amount is required")
-    @Min(value = 1, message = "Order amount must be at least 1")
-    private Integer orderAmount;
+	@NotNull(message = "Order amount is required")
+	@Min(value = 1, message = "Order amount must be at least 1")
+	private Integer orderAmount;
 }

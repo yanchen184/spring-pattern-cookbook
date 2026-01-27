@@ -13,67 +13,78 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+
 /**
  * Factory for creating email templates based on event types.
  * Provides a centralized way to get the appropriate template for any order event.
- * 
+ * <p>
  * Factory Pattern: Encapsulates the creation logic and makes it easy to add new templates.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class EmailTemplateFactory {
+public class EmailTemplateFactory
+{
 
-    private final OrderCreatedEmailTemplate orderCreatedEmailTemplate;
-    private final OrderShippedEmailTemplate orderShippedEmailTemplate;
-    private final OrderCancelledEmailTemplate orderCancelledEmailTemplate;
+	private final OrderCreatedEmailTemplate orderCreatedEmailTemplate;
 
-    /**
-     * Get the OrderCreatedEmailTemplate.
-     */
-    public OrderCreatedEmailTemplate getOrderCreatedTemplate() {
-        return orderCreatedEmailTemplate;
-    }
+	private final OrderShippedEmailTemplate orderShippedEmailTemplate;
 
-    /**
-     * Get the OrderShippedEmailTemplate.
-     */
-    public OrderShippedEmailTemplate getOrderShippedTemplate() {
-        return orderShippedEmailTemplate;
-    }
+	private final OrderCancelledEmailTemplate orderCancelledEmailTemplate;
 
-    /**
-     * Get the OrderCancelledEmailTemplate.
-     */
-    public OrderCancelledEmailTemplate getOrderCancelledTemplate() {
-        return orderCancelledEmailTemplate;
-    }
+	/**
+	 * Get the OrderCreatedEmailTemplate.
+	 */
+	public OrderCreatedEmailTemplate getOrderCreatedTemplate()
+	{
+		return orderCreatedEmailTemplate;
+	}
 
-    /**
-     * Get the appropriate email template by event type string.
-     *
-     * @param eventType The event type string (e.g., "ORDER_CREATED")
-     * @return Optional containing the template, or empty if no template exists
-     */
-    public Optional<EmailTemplate<?>> getTemplateByType(String eventType) {
-        return switch (eventType) {
-            case OrderCreatedEvent.EVENT_TYPE -> Optional.of(orderCreatedEmailTemplate);
-            case OrderShippedEvent.EVENT_TYPE -> Optional.of(orderShippedEmailTemplate);
-            case OrderCancelledEvent.EVENT_TYPE -> Optional.of(orderCancelledEmailTemplate);
-            default -> {
-                log.warn("No email template found for event type: {}", eventType);
-                yield Optional.empty();
-            }
-        };
-    }
+	/**
+	 * Get the OrderShippedEmailTemplate.
+	 */
+	public OrderShippedEmailTemplate getOrderShippedTemplate()
+	{
+		return orderShippedEmailTemplate;
+	}
 
-    /**
-     * Check if a template exists for the given event type.
-     *
-     * @param eventType The event type string
-     * @return true if a template exists
-     */
-    public boolean hasTemplate(String eventType) {
-        return getTemplateByType(eventType).isPresent();
-    }
+	/**
+	 * Get the OrderCancelledEmailTemplate.
+	 */
+	public OrderCancelledEmailTemplate getOrderCancelledTemplate()
+	{
+		return orderCancelledEmailTemplate;
+	}
+
+	/**
+	 * Get the appropriate email template by event type string.
+	 *
+	 * @param eventType The event type string (e.g., "ORDER_CREATED")
+	 * @return Optional containing the template, or empty if no template exists
+	 */
+	public Optional<EmailTemplate<?>> getTemplateByType(String eventType)
+	{
+		return switch (eventType)
+		{
+			case OrderCreatedEvent.EVENT_TYPE -> Optional.of(orderCreatedEmailTemplate);
+			case OrderShippedEvent.EVENT_TYPE -> Optional.of(orderShippedEmailTemplate);
+			case OrderCancelledEvent.EVENT_TYPE -> Optional.of(orderCancelledEmailTemplate);
+			default ->
+			{
+				log.warn("No email template found for event type: {}", eventType);
+				yield Optional.empty();
+			}
+		};
+	}
+
+	/**
+	 * Check if a template exists for the given event type.
+	 *
+	 * @param eventType The event type string
+	 * @return true if a template exists
+	 */
+	public boolean hasTemplate(String eventType)
+	{
+		return getTemplateByType(eventType).isPresent();
+	}
 }

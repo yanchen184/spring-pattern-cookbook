@@ -5,7 +5,11 @@ import com.interview.api.scheduler.dto.PurchaseDataBatch;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
@@ -13,6 +17,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
+
 
 /**
  * Client for communicating with the Analytics API.
@@ -29,148 +34,170 @@ import org.springframework.web.client.RestTemplate;
 @Component
 @Slf4j
 @RequiredArgsConstructor
-public class AnalyticsApiClient {
+public class AnalyticsApiClient
+{
 
-    private final RestTemplate restTemplate;
+	private final RestTemplate restTemplate;
 
-    @Value("${app.data-export.analytics-api-url:http://localhost:8082/api/v1}")
-    private String analyticsApiUrl;
+	@Value("${app.data-export.analytics-api-url:http://localhost:8082/api/v1}")
+	private String analyticsApiUrl;
 
-    @Value("${app.data-export.api-key:}")
-    private String apiKey;
+	@Value("${app.data-export.api-key:}")
+	private String apiKey;
 
-    @Value("${app.data-export.timeout-ms:30000}")
-    private int timeoutMs;
+	@Value("${app.data-export.timeout-ms:30000}")
+	private int timeoutMs;
 
-    private static final String PURCHASE_DATA_ENDPOINT = "/purchase-data";
-    private static final String HEALTH_CHECK_ENDPOINT = "/health";
+	private static final String PURCHASE_DATA_ENDPOINT = "/purchase-data";
 
-    /**
-     * Send purchase data batch to the analytics system.
-     * Automatically retries on transient failures (network issues, 5xx errors).
-     *
-     * @param batch the purchase data batch to send
-     * @throws ExternalServiceException if the request fails after all retries
-     */
-    @Retryable(
-            retryFor = {ExternalServiceException.class, ResourceAccessException.class},
-            noRetryFor = {HttpClientErrorException.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 2000, multiplier = 2)
-    )
-    public void sendPurchaseData(PurchaseDataBatch batch) {
-        String url = analyticsApiUrl + PURCHASE_DATA_ENDPOINT;
+	private static final String HEALTH_CHECK_ENDPOINT = "/health";
 
-        log.info("Sending purchase data batch {} with {} records to {}",
-                batch.getBatchId(), batch.getTotalRecords(), url);
+	/**
+	 * Send purchase data batch to the analytics system.
+	 * Automatically retries on transient failures (network issues, 5xx errors).
+	 *
+	 * @param batch the purchase data batch to send
+	 * @throws ExternalServiceException if the request fails after all retries
+	 */
+	@Retryable(
+			retryFor = { ExternalServiceException.class, ResourceAccessException.class },
+			noRetryFor = { HttpClientErrorException.class },
+			maxAttempts = 3,
+			backoff = @Backoff(delay = 2000, multiplier = 2)
+	)
+	public void sendPurchaseData(PurchaseDataBatch batch)
+	{
+		String url = analyticsApiUrl + PURCHASE_DATA_ENDPOINT;
 
-        try {
-            HttpHeaders headers = createHeaders();
-            HttpEntity<PurchaseDataBatch> request = new HttpEntity<>(batch, headers);
+		log.info("Sending purchase data batch {} with {} records to {}",
+				batch.getBatchId(), batch.getTotalRecords(), url);
 
-            long startTime = System.currentTimeMillis();
+		try
+		{
+			HttpHeaders headers = createHeaders();
+			HttpEntity<PurchaseDataBatch> request = new HttpEntity<>(batch, headers);
 
-            ResponseEntity<Void> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    request,
-                    Void.class
-            );
+			long startTime = System.currentTimeMillis();
 
-            long duration = System.currentTimeMillis() - startTime;
+			ResponseEntity<Void> response = restTemplate.exchange(
+					url,
+					HttpMethod.POST,
+					request,
+					Void.class
+			);
 
-            if (response.getStatusCode().is2xxSuccessful()) {
-                log.info("Successfully sent batch {} to analytics API in {} ms",
-                        batch.getBatchId(), duration);
-            } else {
-                log.warn("Analytics API returned non-success status: {}",
-                        response.getStatusCode());
-                throw ExternalServiceException.apiError(
-                        "AnalyticsAPI",
-                        response.getStatusCode().value(),
-                        "Unexpected response status"
-                );
-            }
+			long duration = System.currentTimeMillis() - startTime;
 
-        } catch (HttpClientErrorException e) {
-            // 4xx errors - do not retry
-            log.error("Client error sending batch {}: {} - {}",
-                    batch.getBatchId(), e.getStatusCode(), e.getResponseBodyAsString());
-            throw ExternalServiceException.apiError(
-                    "AnalyticsAPI",
-                    e.getStatusCode().value(),
-                    e.getResponseBodyAsString()
-            );
+			if (response.getStatusCode().is2xxSuccessful())
+			{
+				log.info("Successfully sent batch {} to analytics API in {} ms",
+						batch.getBatchId(), duration);
+			}
+			else
+			{
+				log.warn("Analytics API returned non-success status: {}",
+						response.getStatusCode());
+				throw ExternalServiceException.apiError(
+						"AnalyticsAPI",
+						response.getStatusCode().value(),
+						"Unexpected response status"
+				);
+			}
 
-        } catch (HttpServerErrorException e) {
-            // 5xx errors - retry
-            log.error("Server error sending batch {}: {} - {}",
-                    batch.getBatchId(), e.getStatusCode(), e.getResponseBodyAsString());
-            throw ExternalServiceException.serviceUnavailable("AnalyticsAPI", e);
+		}
+		catch (HttpClientErrorException e)
+		{
+			// 4xx errors - do not retry
+			log.error("Client error sending batch {}: {} - {}",
+					batch.getBatchId(), e.getStatusCode(), e.getResponseBodyAsString());
+			throw ExternalServiceException.apiError(
+					"AnalyticsAPI",
+					e.getStatusCode().value(),
+					e.getResponseBodyAsString()
+			);
 
-        } catch (ResourceAccessException e) {
-            // Network/timeout errors - retry
-            log.error("Network error sending batch {}: {}",
-                    batch.getBatchId(), e.getMessage());
-            throw ExternalServiceException.timeout("AnalyticsAPI", timeoutMs, e);
+		}
+		catch (HttpServerErrorException e)
+		{
+			// 5xx errors - retry
+			log.error("Server error sending batch {}: {} - {}",
+					batch.getBatchId(), e.getStatusCode(), e.getResponseBodyAsString());
+			throw ExternalServiceException.serviceUnavailable("AnalyticsAPI", e);
 
-        } catch (Exception e) {
-            log.error("Unexpected error sending batch {}: {}",
-                    batch.getBatchId(), e.getMessage(), e);
-            throw ExternalServiceException.serviceUnavailable("AnalyticsAPI", e);
-        }
-    }
+		}
+		catch (ResourceAccessException e)
+		{
+			// Network/timeout errors - retry
+			log.error("Network error sending batch {}: {}",
+					batch.getBatchId(), e.getMessage());
+			throw ExternalServiceException.timeout("AnalyticsAPI", timeoutMs, e);
 
-    /**
-     * Check if the analytics API is healthy and reachable.
-     *
-     * @return true if the API is healthy, false otherwise
-     */
-    public boolean isHealthy() {
-        String url = analyticsApiUrl + HEALTH_CHECK_ENDPOINT;
+		}
+		catch (Exception e)
+		{
+			log.error("Unexpected error sending batch {}: {}",
+					batch.getBatchId(), e.getMessage(), e);
+			throw ExternalServiceException.serviceUnavailable("AnalyticsAPI", e);
+		}
+	}
 
-        try {
-            HttpHeaders headers = createHeaders();
-            HttpEntity<Void> request = new HttpEntity<>(headers);
+	/**
+	 * Check if the analytics API is healthy and reachable.
+	 *
+	 * @return true if the API is healthy, false otherwise
+	 */
+	public boolean isHealthy()
+	{
+		String url = analyticsApiUrl + HEALTH_CHECK_ENDPOINT;
 
-            ResponseEntity<Void> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    request,
-                    Void.class
-            );
+		try
+		{
+			HttpHeaders headers = createHeaders();
+			HttpEntity<Void> request = new HttpEntity<>(headers);
 
-            return response.getStatusCode().is2xxSuccessful();
+			ResponseEntity<Void> response = restTemplate.exchange(
+					url,
+					HttpMethod.GET,
+					request,
+					Void.class
+			);
 
-        } catch (Exception e) {
-            log.warn("Analytics API health check failed: {}", e.getMessage());
-            return false;
-        }
-    }
+			return response.getStatusCode().is2xxSuccessful();
 
-    /**
-     * Create HTTP headers for API requests.
-     */
-    private HttpHeaders createHeaders() {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("Accept", MediaType.APPLICATION_JSON_VALUE);
+		}
+		catch (Exception e)
+		{
+			log.warn("Analytics API health check failed: {}", e.getMessage());
+			return false;
+		}
+	}
 
-        if (apiKey != null && !apiKey.isEmpty()) {
-            headers.set("X-API-Key", apiKey);
-        }
+	/**
+	 * Create HTTP headers for API requests.
+	 */
+	private HttpHeaders createHeaders()
+	{
+		HttpHeaders headers = new HttpHeaders();
+		headers.setContentType(MediaType.APPLICATION_JSON);
+		headers.set("Accept", MediaType.APPLICATION_JSON_VALUE);
 
-        // Add request tracing headers
-        headers.set("X-Request-Source", "interview-api-demo");
-        headers.set("X-Request-Timestamp", String.valueOf(System.currentTimeMillis()));
+		if (apiKey != null && !apiKey.isEmpty())
+		{
+			headers.set("X-API-Key", apiKey);
+		}
 
-        return headers;
-    }
+		// Add request tracing headers
+		headers.set("X-Request-Source", "interview-api-demo");
+		headers.set("X-Request-Timestamp", String.valueOf(System.currentTimeMillis()));
 
-    /**
-     * Get the configured analytics API URL.
-     */
-    public String getAnalyticsApiUrl() {
-        return analyticsApiUrl;
-    }
+		return headers;
+	}
+
+	/**
+	 * Get the configured analytics API URL.
+	 */
+	public String getAnalyticsApiUrl()
+	{
+		return analyticsApiUrl;
+	}
 }

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
+
 /**
  * Response DTO for Product entity
  */
@@ -15,32 +16,40 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ProductResponse {
+public class ProductResponse
+{
 
-    private Long productId;
-    private String productName;
-    private BigDecimal unitPrice;
-    private Long categoryId;
-    private String categoryName;
-    private BigDecimal taxRate;
+	private Long productId;
 
-    /**
-     * Factory method to create ProductResponse from Product entity
-     */
-    public static ProductResponse fromEntity(Product product) {
-        if (product == null) {
-            return null;
-        }
+	private String productName;
 
-        return ProductResponse.builder()
-                .productId(product.getProductId())
-                .productName(product.getProductName())
-                .unitPrice(product.getUnitPrice())
-                .categoryId(product.getCategoryId())
-                .categoryName(product.getProductCategory() != null
-                        ? product.getProductCategory().getCategoryName()
-                        : null)
-                .taxRate(product.getTaxRate())
-                .build();
-    }
+	private BigDecimal unitPrice;
+
+	private Long categoryId;
+
+	private String categoryName;
+
+	private BigDecimal taxRate;
+
+	/**
+	 * Factory method to create ProductResponse from Product entity
+	 */
+	public static ProductResponse fromEntity(Product product)
+	{
+		if (product == null)
+		{
+			return null;
+		}
+
+		return ProductResponse.builder()
+				.productId(product.getProductId())
+				.productName(product.getProductName())
+				.unitPrice(product.getUnitPrice())
+				.categoryId(product.getCategoryId())
+				.categoryName(product.getProductCategory() != null
+						? product.getProductCategory().getCategoryName()
+						: null)
+				.taxRate(product.getTaxRate())
+				.build();
+	}
 }

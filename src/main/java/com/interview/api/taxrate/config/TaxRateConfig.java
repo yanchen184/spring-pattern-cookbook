@@ -9,6 +9,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 
+
 /**
  * Configuration for tax rate module
  * Configures RestTemplate, scheduling, and retry mechanisms
@@ -16,17 +17,19 @@ import java.time.Duration;
 @Configuration
 @EnableScheduling
 @EnableRetry
-public class TaxRateConfig {
+public class TaxRateConfig
+{
 
-    /**
-     * Creates RestTemplate with configured timeouts
-     * Used for external API calls
-     */
-    @Bean
-    public RestTemplate taxRateRestTemplate(RestTemplateBuilder builder) {
-        return builder
-                .setConnectTimeout(Duration.ofSeconds(10))
-                .setReadTimeout(Duration.ofSeconds(30))
-                .build();
-    }
+	/**
+	 * Creates RestTemplate with configured timeouts
+	 * Used for external API calls
+	 */
+	@Bean
+	public RestTemplate taxRateRestTemplate(RestTemplateBuilder builder)
+	{
+		return builder
+				.setConnectTimeout(Duration.ofSeconds(10))
+				.setReadTimeout(Duration.ofSeconds(30))
+				.build();
+	}
 }

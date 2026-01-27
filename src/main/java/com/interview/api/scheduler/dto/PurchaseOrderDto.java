@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+
 /**
  * DTO for individual purchase order data in export batches.
  * Contains all relevant order information for analytics.
@@ -17,66 +18,67 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PurchaseOrderDto {
+public class PurchaseOrderDto
+{
 
-    /**
-     * Unique order identifier
-     */
-    private Long orderId;
+	/**
+	 * Unique order identifier
+	 */
+	private Long orderId;
 
-    /**
-     * User identifier who placed the order
-     */
-    private Long userId;
+	/**
+	 * User identifier who placed the order
+	 */
+	private Long userId;
 
-    /**
-     * Username of the customer
-     */
-    private String username;
+	/**
+	 * Username of the customer
+	 */
+	private String username;
 
-    /**
-     * Product identifier
-     */
-    private Long productId;
+	/**
+	 * Product identifier
+	 */
+	private Long productId;
 
-    /**
-     * Name of the ordered product
-     */
-    private String productName;
+	/**
+	 * Name of the ordered product
+	 */
+	private String productName;
 
-    /**
-     * Product category name
-     */
-    private String categoryName;
+	/**
+	 * Product category name
+	 */
+	private String categoryName;
 
-    /**
-     * Quantity ordered
-     */
-    private Integer orderAmount;
+	/**
+	 * Quantity ordered
+	 */
+	private Integer orderAmount;
 
-    /**
-     * Unit price at time of order
-     */
-    private BigDecimal unitPrice;
+	/**
+	 * Unit price at time of order
+	 */
+	private BigDecimal unitPrice;
 
-    /**
-     * Tax rate applied to the order
-     */
-    private BigDecimal taxRate;
+	/**
+	 * Tax rate applied to the order
+	 */
+	private BigDecimal taxRate;
 
-    /**
-     * Total cost including tax
-     */
-    private BigDecimal totalCost;
+	/**
+	 * Total cost including tax
+	 */
+	private BigDecimal totalCost;
 
-    /**
-     * Order status
-     */
-    private String orderStatus;
+	/**
+	 * Order status
+	 */
+	private String orderStatus;
 
-    /**
-     * Timestamp when the order was created
-     */
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime orderTime;
+	/**
+	 * Timestamp when the order was created
+	 */
+	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+	private LocalDateTime orderTime;
 }

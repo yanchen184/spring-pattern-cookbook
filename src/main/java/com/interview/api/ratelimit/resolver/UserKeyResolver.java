@@ -5,10 +5,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+
 /**
  * User Key Resolver
  * Resolves a unique identifier for rate limiting from HTTP requests
- *
+ * <p>
  * Resolution Strategy (in order of priority):
  * 1. Authorization header (JWT token or API key)
  * 2. X-User-Id header (custom user identifier)
@@ -20,169 +21,198 @@ import org.springframework.util.StringUtils;
  */
 @Slf4j
 @Component
-public class UserKeyResolver {
+public class UserKeyResolver
+{
 
-    private static final String AUTHORIZATION_HEADER = "Authorization";
-    private static final String USER_ID_HEADER = "X-User-Id";
-    private static final String API_KEY_HEADER = "X-API-Key";
-    private static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
-    private static final String REAL_IP_HEADER = "X-Real-IP";
+	private static final String AUTHORIZATION_HEADER = "Authorization";
 
-    private static final String KEY_PREFIX = "rate_limit:";
+	private static final String USER_ID_HEADER = "X-User-Id";
 
-    /**
-     * Resolve the rate limit key from the request
-     *
-     * @param request HTTP request
-     * @return Unique key for rate limiting
-     */
-    public String resolve(HttpServletRequest request) {
-        String key = resolveFromAuthorization(request);
+	private static final String API_KEY_HEADER = "X-API-Key";
 
-        if (!StringUtils.hasText(key)) {
-            key = resolveFromUserId(request);
-        }
+	private static final String FORWARDED_FOR_HEADER = "X-Forwarded-For";
 
-        if (!StringUtils.hasText(key)) {
-            key = resolveFromApiKey(request);
-        }
+	private static final String REAL_IP_HEADER = "X-Real-IP";
 
-        if (!StringUtils.hasText(key)) {
-            key = resolveFromIpAddress(request);
-        }
+	private static final String KEY_PREFIX = "rate_limit:";
 
-        String finalKey = KEY_PREFIX + key;
-        log.debug("Resolved rate limit key: {}", finalKey);
-        return finalKey;
-    }
+	/**
+	 * Resolve the rate limit key from the request
+	 *
+	 * @param request HTTP request
+	 * @return Unique key for rate limiting
+	 */
+	public String resolve(HttpServletRequest request)
+	{
+		String key = resolveFromAuthorization(request);
 
-    /**
-     * Resolve key from Authorization header
-     * Supports Bearer token (JWT) and API key formats
-     */
-    private String resolveFromAuthorization(HttpServletRequest request) {
-        String authHeader = request.getHeader(AUTHORIZATION_HEADER);
+		if (!StringUtils.hasText(key))
+		{
+			key = resolveFromUserId(request);
+		}
 
-        if (!StringUtils.hasText(authHeader)) {
-            return null;
-        }
+		if (!StringUtils.hasText(key))
+		{
+			key = resolveFromApiKey(request);
+		}
 
-        // Handle Bearer token (JWT)
-        if (authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            // Use a hash of the token for privacy
-            // In production, you would decode the JWT and extract the user ID
-            return "jwt:" + hashToken(token);
-        }
+		if (!StringUtils.hasText(key))
+		{
+			key = resolveFromIpAddress(request);
+		}
 
-        // Handle Basic auth (extract username)
-        if (authHeader.startsWith("Basic ")) {
-            // In production, decode and extract username
-            return "basic:" + hashToken(authHeader.substring(6));
-        }
+		String finalKey = KEY_PREFIX + key;
+		log.debug("Resolved rate limit key: {}", finalKey);
+		return finalKey;
+	}
 
-        // Handle plain API key in Authorization header
-        return "auth:" + hashToken(authHeader);
-    }
+	/**
+	 * Resolve key from Authorization header
+	 * Supports Bearer token (JWT) and API key formats
+	 */
+	private String resolveFromAuthorization(HttpServletRequest request)
+	{
+		String authHeader = request.getHeader(AUTHORIZATION_HEADER);
 
-    /**
-     * Resolve key from X-User-Id header
-     */
-    private String resolveFromUserId(HttpServletRequest request) {
-        String userId = request.getHeader(USER_ID_HEADER);
+		if (!StringUtils.hasText(authHeader))
+		{
+			return null;
+		}
 
-        if (StringUtils.hasText(userId)) {
-            return "user:" + userId;
-        }
+		// Handle Bearer token (JWT)
+		if (authHeader.startsWith("Bearer "))
+		{
+			String token = authHeader.substring(7);
+			// Use a hash of the token for privacy
+			// In production, you would decode the JWT and extract the user ID
+			return "jwt:" + hashToken(token);
+		}
 
-        return null;
-    }
+		// Handle Basic auth (extract username)
+		if (authHeader.startsWith("Basic "))
+		{
+			// In production, decode and extract username
+			return "basic:" + hashToken(authHeader.substring(6));
+		}
 
-    /**
-     * Resolve key from X-API-Key header
-     */
-    private String resolveFromApiKey(HttpServletRequest request) {
-        String apiKey = request.getHeader(API_KEY_HEADER);
+		// Handle plain API key in Authorization header
+		return "auth:" + hashToken(authHeader);
+	}
 
-        if (StringUtils.hasText(apiKey)) {
-            return "apikey:" + hashToken(apiKey);
-        }
+	/**
+	 * Resolve key from X-User-Id header
+	 */
+	private String resolveFromUserId(HttpServletRequest request)
+	{
+		String userId = request.getHeader(USER_ID_HEADER);
 
-        return null;
-    }
+		if (StringUtils.hasText(userId))
+		{
+			return "user:" + userId;
+		}
 
-    /**
-     * Resolve key from client IP address
-     * Handles proxy forwarding headers
-     */
-    private String resolveFromIpAddress(HttpServletRequest request) {
-        String ip = null;
+		return null;
+	}
 
-        // Check X-Forwarded-For header (may contain multiple IPs)
-        String forwardedFor = request.getHeader(FORWARDED_FOR_HEADER);
-        if (StringUtils.hasText(forwardedFor)) {
-            // Get the first IP (original client)
-            ip = forwardedFor.split(",")[0].trim();
-        }
+	/**
+	 * Resolve key from X-API-Key header
+	 */
+	private String resolveFromApiKey(HttpServletRequest request)
+	{
+		String apiKey = request.getHeader(API_KEY_HEADER);
 
-        // Check X-Real-IP header
-        if (!StringUtils.hasText(ip)) {
-            ip = request.getHeader(REAL_IP_HEADER);
-        }
+		if (StringUtils.hasText(apiKey))
+		{
+			return "apikey:" + hashToken(apiKey);
+		}
 
-        // Fallback to remote address
-        if (!StringUtils.hasText(ip)) {
-            ip = request.getRemoteAddr();
-        }
+		return null;
+	}
 
-        // Normalize localhost
-        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
-            ip = "127.0.0.1";
-        }
+	/**
+	 * Resolve key from client IP address
+	 * Handles proxy forwarding headers
+	 */
+	private String resolveFromIpAddress(HttpServletRequest request)
+	{
+		String ip = null;
 
-        return "ip:" + ip;
-    }
+		// Check X-Forwarded-For header (may contain multiple IPs)
+		String forwardedFor = request.getHeader(FORWARDED_FOR_HEADER);
+		if (StringUtils.hasText(forwardedFor))
+		{
+			// Get the first IP (original client)
+			ip = forwardedFor.split(",")[0].trim();
+		}
 
-    /**
-     * Create a hash of the token for privacy
-     * Uses a simple approach for demonstration
-     * In production, use a proper hash function
-     */
-    private String hashToken(String token) {
-        if (token == null || token.isEmpty()) {
-            return "unknown";
-        }
+		// Check X-Real-IP header
+		if (!StringUtils.hasText(ip))
+		{
+			ip = request.getHeader(REAL_IP_HEADER);
+		}
 
-        // Use last 8 characters of token hash for identification
-        int hash = token.hashCode();
-        return String.format("%08x", hash);
-    }
+		// Fallback to remote address
+		if (!StringUtils.hasText(ip))
+		{
+			ip = request.getRemoteAddr();
+		}
 
-    /**
-     * Resolve key with additional context (e.g., endpoint-specific limiting)
-     *
-     * @param request  HTTP request
-     * @param endpoint Endpoint identifier
-     * @return Unique key for rate limiting with endpoint context
-     */
-    public String resolveWithEndpoint(HttpServletRequest request, String endpoint) {
-        String baseKey = resolve(request);
-        return baseKey + ":" + endpoint;
-    }
+		// Normalize localhost
+		if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip))
+		{
+			ip = "127.0.0.1";
+		}
 
-    /**
-     * Get the key type (for logging/monitoring)
-     */
-    public String getKeyType(HttpServletRequest request) {
-        if (StringUtils.hasText(request.getHeader(AUTHORIZATION_HEADER))) {
-            return "AUTHORIZATION";
-        }
-        if (StringUtils.hasText(request.getHeader(USER_ID_HEADER))) {
-            return "USER_ID";
-        }
-        if (StringUtils.hasText(request.getHeader(API_KEY_HEADER))) {
-            return "API_KEY";
-        }
-        return "IP_ADDRESS";
-    }
+		return "ip:" + ip;
+	}
+
+	/**
+	 * Create a hash of the token for privacy
+	 * Uses a simple approach for demonstration
+	 * In production, use a proper hash function
+	 */
+	private String hashToken(String token)
+	{
+		if (token == null || token.isEmpty())
+		{
+			return "unknown";
+		}
+
+		// Use last 8 characters of token hash for identification
+		int hash = token.hashCode();
+		return String.format("%08x", hash);
+	}
+
+	/**
+	 * Resolve key with additional context (e.g., endpoint-specific limiting)
+	 *
+	 * @param request  HTTP request
+	 * @param endpoint Endpoint identifier
+	 * @return Unique key for rate limiting with endpoint context
+	 */
+	public String resolveWithEndpoint(HttpServletRequest request, String endpoint)
+	{
+		String baseKey = resolve(request);
+		return baseKey + ":" + endpoint;
+	}
+
+	/**
+	 * Get the key type (for logging/monitoring)
+	 */
+	public String getKeyType(HttpServletRequest request)
+	{
+		if (StringUtils.hasText(request.getHeader(AUTHORIZATION_HEADER)))
+		{
+			return "AUTHORIZATION";
+		}
+		if (StringUtils.hasText(request.getHeader(USER_ID_HEADER)))
+		{
+			return "USER_ID";
+		}
+		if (StringUtils.hasText(request.getHeader(API_KEY_HEADER)))
+		{
+			return "API_KEY";
+		}
+		return "IP_ADDRESS";
+	}
 }

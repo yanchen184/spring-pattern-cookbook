@@ -1,9 +1,17 @@
 package com.interview.api.scheduler.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
+
 
 /**
  * Entity representing the ShedLock table for distributed locking.
@@ -21,30 +29,31 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ShedLock {
+public class ShedLock
+{
 
-    /**
-     * Name of the scheduled job (primary key)
-     */
-    @Id
-    @Column(name = "name", length = 64, nullable = false)
-    private String name;
+	/**
+	 * Name of the scheduled job (primary key)
+	 */
+	@Id
+	@Column(name = "name", length = 64, nullable = false)
+	private String name;
 
-    /**
-     * Timestamp until which the lock is held
-     */
-    @Column(name = "lock_until", nullable = false)
-    private Instant lockUntil;
+	/**
+	 * Timestamp until which the lock is held
+	 */
+	@Column(name = "lock_until", nullable = false)
+	private Instant lockUntil;
 
-    /**
-     * Timestamp when the lock was acquired
-     */
-    @Column(name = "locked_at", nullable = false)
-    private Instant lockedAt;
+	/**
+	 * Timestamp when the lock was acquired
+	 */
+	@Column(name = "locked_at", nullable = false)
+	private Instant lockedAt;
 
-    /**
-     * Identifier of the instance holding the lock
-     */
-    @Column(name = "locked_by", length = 255, nullable = false)
-    private String lockedBy;
+	/**
+	 * Identifier of the instance holding the lock
+	 */
+	@Column(name = "locked_by", length = 255, nullable = false)
+	private String lockedBy;
 }

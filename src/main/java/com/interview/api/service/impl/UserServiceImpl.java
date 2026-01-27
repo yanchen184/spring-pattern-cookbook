@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+
 /**
  * User Service Implementation
  * Handles business logic for User operations
@@ -18,49 +19,55 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class UserServiceImpl implements UserService {
+public class UserServiceImpl implements UserService
+{
 
-    private final UserRepository userRepository;
-    private final OrderRepository orderRepository;
+	private final UserRepository userRepository;
 
-    @Override
-    @Transactional
-    public void deleteUser(Long userId) {
-        log.debug("Deleting user with ID: {} and all associated orders", userId);
+	private final OrderRepository orderRepository;
 
-        // Validate user exists
-        if (!userRepository.existsById(userId)) {
-            log.warn("User not found with ID: {}", userId);
-            throw ResourceNotFoundException.user(userId);
-        }
+	@Override
+	@Transactional
+	public void deleteUser(Long userId)
+	{
+		log.debug("Deleting user with ID: {} and all associated orders", userId);
 
-        // Count orders before deletion for logging
-        long orderCount = orderRepository.countByUser_UserId(userId);
+		// Validate user exists
+		if (!userRepository.existsById(userId))
+		{
+			log.warn("User not found with ID: {}", userId);
+			throw ResourceNotFoundException.user(userId);
+		}
 
-        // Delete all orders for this user first
-        // This is more efficient than relying on cascade for large datasets
-        orderRepository.deleteByUserId(userId);
-        log.debug("Deleted {} orders for user ID: {}", orderCount, userId);
+		// Count orders before deletion for logging
+		long orderCount = orderRepository.countByUser_UserId(userId);
 
-        // Delete the user
-        userRepository.deleteById(userId);
+		// Delete all orders for this user first
+		// This is more efficient than relying on cascade for large datasets
+		orderRepository.deleteByUserId(userId);
+		log.debug("Deleted {} orders for user ID: {}", orderCount, userId);
 
-        log.info("User deleted successfully with ID: {}, along with {} orders", userId, orderCount);
-    }
+		// Delete the user
+		userRepository.deleteById(userId);
 
-    @Override
-    public User getUserById(Long userId) {
-        log.debug("Fetching user with ID: {}", userId);
+		log.info("User deleted successfully with ID: {}, along with {} orders", userId, orderCount);
+	}
 
-        return userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    log.warn("User not found with ID: {}", userId);
-                    return ResourceNotFoundException.user(userId);
-                });
-    }
+	@Override
+	public User getUserById(Long userId)
+	{
+		log.debug("Fetching user with ID: {}", userId);
 
-    @Override
-    public boolean existsById(Long userId) {
-        return userRepository.existsById(userId);
-    }
+		return userRepository.findById(userId)
+				.orElseThrow(() -> {
+					log.warn("User not found with ID: {}", userId);
+					return ResourceNotFoundException.user(userId);
+				});
+	}
+
+	@Override
+	public boolean existsById(Long userId)
+	{
+		return userRepository.existsById(userId);
+	}
 }

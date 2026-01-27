@@ -12,6 +12,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
 import javax.sql.DataSource;
 
+
 /**
  * Configuration for the scheduler and ShedLock distributed locking.
  *
@@ -40,45 +41,48 @@ import javax.sql.DataSource;
 @EnableScheduling
 @EnableSchedulerLock(defaultLockAtMostFor = "30m")
 @EnableRetry
-public class SchedulerConfig {
+public class SchedulerConfig
+{
 
-    /**
-     * Configure ShedLock to use JDBC for distributed locking.
-     * This allows multiple application instances to coordinate
-     * and prevent concurrent execution of scheduled jobs.
-     *
-     * @param dataSource the data source to use for locking
-     * @return the configured lock provider
-     */
-    @Bean
-    public LockProvider lockProvider(DataSource dataSource) {
-        return new JdbcTemplateLockProvider(
-                JdbcTemplateLockProvider.Configuration.builder()
-                        .withJdbcTemplate(new JdbcTemplate(dataSource))
-                        .usingDbTime() // Use database time for consistency across instances
-                        .build()
-        );
-    }
+	/**
+	 * Configure ShedLock to use JDBC for distributed locking.
+	 * This allows multiple application instances to coordinate
+	 * and prevent concurrent execution of scheduled jobs.
+	 *
+	 * @param dataSource the data source to use for locking
+	 * @return the configured lock provider
+	 */
+	@Bean
+	public LockProvider lockProvider(DataSource dataSource)
+	{
+		return new JdbcTemplateLockProvider(
+				JdbcTemplateLockProvider.Configuration.builder()
+						.withJdbcTemplate(new JdbcTemplate(dataSource))
+						.usingDbTime() // Use database time for consistency across instances
+						.build()
+		);
+	}
 
-    /**
-     * Configure a thread pool for scheduled tasks.
-     * This allows multiple scheduled tasks to run concurrently
-     * if needed, while maintaining control over resource usage.
-     *
-     * @return the configured task scheduler
-     */
-    @Bean
-    public ThreadPoolTaskScheduler taskScheduler() {
-        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setPoolSize(5);
-        scheduler.setThreadNamePrefix("scheduled-task-");
-        scheduler.setWaitForTasksToCompleteOnShutdown(true);
-        scheduler.setAwaitTerminationSeconds(60);
-        scheduler.setErrorHandler(throwable -> {
-            // Log errors from scheduled tasks
-            org.slf4j.LoggerFactory.getLogger(SchedulerConfig.class)
-                    .error("Error in scheduled task: {}", throwable.getMessage(), throwable);
-        });
-        return scheduler;
-    }
+	/**
+	 * Configure a thread pool for scheduled tasks.
+	 * This allows multiple scheduled tasks to run concurrently
+	 * if needed, while maintaining control over resource usage.
+	 *
+	 * @return the configured task scheduler
+	 */
+	@Bean
+	public ThreadPoolTaskScheduler taskScheduler()
+	{
+		ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+		scheduler.setPoolSize(5);
+		scheduler.setThreadNamePrefix("scheduled-task-");
+		scheduler.setWaitForTasksToCompleteOnShutdown(true);
+		scheduler.setAwaitTerminationSeconds(60);
+		scheduler.setErrorHandler(throwable -> {
+			// Log errors from scheduled tasks
+			org.slf4j.LoggerFactory.getLogger(SchedulerConfig.class)
+					.error("Error in scheduled task: {}", throwable.getMessage(), throwable);
+		});
+		return scheduler;
+	}
 }

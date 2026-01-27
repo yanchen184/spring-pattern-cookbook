@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+
 /**
  * DTO for tax rate information retrieved from third-party REST API
  */
@@ -17,56 +18,57 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TaxRateResponse {
+public class TaxRateResponse
+{
 
-    /**
-     * Category identifier
-     */
-    @JsonProperty("category_id")
-    private Long categoryId;
+	/**
+	 * Category identifier
+	 */
+	@JsonProperty("category_id")
+	private Long categoryId;
 
-    /**
-     * Category name
-     */
-    @JsonProperty("category_name")
-    private String categoryName;
+	/**
+	 * Category name
+	 */
+	@JsonProperty("category_name")
+	private String categoryName;
 
-    /**
-     * Current effective tax rate
-     */
-    @JsonProperty("tax_rate")
-    private BigDecimal taxRate;
+	/**
+	 * Current effective tax rate
+	 */
+	@JsonProperty("tax_rate")
+	private BigDecimal taxRate;
 
-    /**
-     * Timestamp when this tax rate became effective
-     */
-    @JsonProperty("effective_from")
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime effectiveFrom;
+	/**
+	 * Timestamp when this tax rate became effective
+	 */
+	@JsonProperty("effective_from")
+	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+	private LocalDateTime effectiveFrom;
 
-    /**
-     * Timestamp until this tax rate is valid (null means indefinitely)
-     */
-    @JsonProperty("effective_until")
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime effectiveUntil;
+	/**
+	 * Timestamp until this tax rate is valid (null means indefinitely)
+	 */
+	@JsonProperty("effective_until")
+	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+	private LocalDateTime effectiveUntil;
 
-    /**
-     * Last modification timestamp
-     */
-    @JsonProperty("last_modified")
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
-    private LocalDateTime lastModified;
+	/**
+	 * Last modification timestamp
+	 */
+	@JsonProperty("last_modified")
+	@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+	private LocalDateTime lastModified;
 
-    /**
-     * Version number for optimistic locking
-     */
-    @JsonProperty("version")
-    private Long version;
+	/**
+	 * Version number for optimistic locking
+	 */
+	@JsonProperty("version")
+	private Long version;
 
-    /**
-     * Source system that provided this rate
-     */
-    @JsonProperty("source")
-    private String source;
+	/**
+	 * Source system that provided this rate
+	 */
+	@JsonProperty("source")
+	private String source;
 }

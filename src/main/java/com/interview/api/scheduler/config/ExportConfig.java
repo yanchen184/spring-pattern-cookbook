@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+
 /**
  * Configuration for the data export module.
  *
@@ -21,49 +22,52 @@ import java.util.List;
  * </ul>
  */
 @Configuration
-public class ExportConfig {
+public class ExportConfig
+{
 
-    /**
-     * Configure RestTemplate for analytics API communication.
-     * Includes timeout settings and logging interceptors.
-     *
-     * @param builder the RestTemplateBuilder
-     * @return configured RestTemplate
-     */
-    @Bean
-    public RestTemplate restTemplate(RestTemplateBuilder builder) {
-        return builder
-                .setConnectTimeout(Duration.ofSeconds(10))
-                .setReadTimeout(Duration.ofSeconds(30))
-                .interceptors(loggingInterceptor())
-                .build();
-    }
+	/**
+	 * Configure RestTemplate for analytics API communication.
+	 * Includes timeout settings and logging interceptors.
+	 *
+	 * @param builder the RestTemplateBuilder
+	 * @return configured RestTemplate
+	 */
+	@Bean
+	public RestTemplate restTemplate(RestTemplateBuilder builder)
+	{
+		return builder
+				.setConnectTimeout(Duration.ofSeconds(10))
+				.setReadTimeout(Duration.ofSeconds(30))
+				.interceptors(loggingInterceptor())
+				.build();
+	}
 
-    /**
-     * Create a logging interceptor for RestTemplate requests.
-     * Logs request method, URL, and response status.
-     *
-     * @return list of interceptors
-     */
-    private List<ClientHttpRequestInterceptor> loggingInterceptor() {
-        List<ClientHttpRequestInterceptor> interceptors = new ArrayList<>();
+	/**
+	 * Create a logging interceptor for RestTemplate requests.
+	 * Logs request method, URL, and response status.
+	 *
+	 * @return list of interceptors
+	 */
+	private List<ClientHttpRequestInterceptor> loggingInterceptor()
+	{
+		List<ClientHttpRequestInterceptor> interceptors = new ArrayList<>();
 
-        interceptors.add((request, body, execution) -> {
-            org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("ExportHttpClient");
+		interceptors.add((request, body, execution) -> {
+			org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("ExportHttpClient");
 
-            log.debug("Sending {} request to {}",
-                    request.getMethod(), request.getURI());
+			log.debug("Sending {} request to {}",
+					request.getMethod(), request.getURI());
 
-            long startTime = System.currentTimeMillis();
-            var response = execution.execute(request, body);
-            long duration = System.currentTimeMillis() - startTime;
+			long startTime = System.currentTimeMillis();
+			var response = execution.execute(request, body);
+			long duration = System.currentTimeMillis() - startTime;
 
-            log.debug("Received {} response from {} in {} ms",
-                    response.getStatusCode(), request.getURI(), duration);
+			log.debug("Received {} response from {} in {} ms",
+					response.getStatusCode(), request.getURI(), duration);
 
-            return response;
-        });
+			return response;
+		});
 
-        return interceptors;
-    }
+		return interceptors;
+	}
 }

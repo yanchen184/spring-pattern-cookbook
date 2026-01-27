@@ -26,125 +26,146 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class OrderServiceImpl implements OrderService {
+public class OrderServiceImpl implements OrderService
+{
 
-    private final OrderRepository orderRepository;
-    private final UserRepository userRepository;
-    private final ProductRepository productRepository;
-    private final ApplicationEventPublisher eventPublisher;
-    private final PriceCalculationService priceCalculationService;
+	private final OrderRepository orderRepository;
 
-    @Override
-    @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request) {
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> ResourceNotFoundException.user(request.getUserId()));
+	private final UserRepository userRepository;
 
-        Product product = productRepository.findByIdWithCategory(request.getProductId())
-                .orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
+	private final ProductRepository productRepository;
 
-        Order order = Order.builder()
-                .user(user)
-                .product(product)
-                .orderAmount(request.getOrderAmount())
-                .status(Order.OrderStatus.PENDING)
-                .build();
+	private final ApplicationEventPublisher eventPublisher;
 
-        Order savedOrder = orderRepository.save(order);
-        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(savedOrder);
+	private final PriceCalculationService priceCalculationService;
 
-        publishOrderCreatedEvent(savedOrder);
+	@Override
+	@Transactional
+	public OrderResponse createOrder(CreateOrderRequest request)
+	{
+		User user = userRepository.findById(request.getUserId())
+				.orElseThrow(() -> ResourceNotFoundException.user(request.getUserId()));
 
-        return OrderResponse.fromEntity(savedOrder, breakdown);
-    }
+		Product product = productRepository.findByIdWithCategory(request.getProductId())
+				.orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
 
-    @Override
-    @Transactional
-    public OrderResponse updateOrder(Long orderId, UpdateOrderRequest request) {
-        Order order = orderRepository.findByIdWithDetails(orderId)
-                .orElseThrow(() -> ResourceNotFoundException.order(orderId));
+		Order order = Order.builder()
+				.user(user)
+				.product(product)
+				.orderAmount(request.getOrderAmount())
+				.status(Order.OrderStatus.PENDING)
+				.build();
 
-        Order.OrderStatus previousStatus = order.getStatus();
+		Order savedOrder = orderRepository.save(order);
+		PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(savedOrder);
 
-        if (request.getOrderAmount() != null) {
-            order.setOrderAmount(request.getOrderAmount());
-        }
+		publishOrderCreatedEvent(savedOrder);
 
-        if (request.getProductId() != null) {
-            Product newProduct = productRepository.findByIdWithCategory(request.getProductId())
-                    .orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
-            order.setProduct(newProduct);
-        }
+		return OrderResponse.fromEntity(savedOrder, breakdown);
+	}
 
-        if (request.getStatus() != null) {
-            order.setStatus(request.getStatus());
-        }
+	@Override
+	@Transactional
+	public OrderResponse updateOrder(Long orderId, UpdateOrderRequest request)
+	{
+		Order order = orderRepository.findByIdWithDetails(orderId)
+				.orElseThrow(() -> ResourceNotFoundException.order(orderId));
 
-        Order updatedOrder = orderRepository.save(order);
-        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(updatedOrder);
+		Order.OrderStatus previousStatus = order.getStatus();
 
-        publishStatusChangeEvents(updatedOrder, previousStatus, request.getStatus());
+		if (request.getOrderAmount() != null)
+		{
+			order.setOrderAmount(request.getOrderAmount());
+		}
 
-        return OrderResponse.fromEntity(updatedOrder, breakdown);
-    }
+		if (request.getProductId() != null)
+		{
+			Product newProduct = productRepository.findByIdWithCategory(request.getProductId())
+					.orElseThrow(() -> ResourceNotFoundException.product(request.getProductId()));
+			order.setProduct(newProduct);
+		}
 
-    @Override
-    @Transactional
-    public void deleteOrder(Long orderId) {
-        if (!orderRepository.existsById(orderId)) {
-            throw ResourceNotFoundException.order(orderId);
-        }
-        orderRepository.deleteById(orderId);
-    }
+		if (request.getStatus() != null)
+		{
+			order.setStatus(request.getStatus());
+		}
 
-    @Override
-    public UserOrdersResponse getOrdersByUserId(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> ResourceNotFoundException.user(userId));
+		Order updatedOrder = orderRepository.save(order);
+		PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(updatedOrder);
 
-        List<Order> orders = orderRepository.findByUserIdWithProductAndCategory(userId);
+		publishStatusChangeEvents(updatedOrder, previousStatus, request.getStatus());
 
-        List<OrderResponse> orderResponses = orders.stream()
-                .map(order -> {
-                    PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
-                    return OrderResponse.fromEntity(order, breakdown);
-                })
-                .collect(Collectors.toList());
+		return OrderResponse.fromEntity(updatedOrder, breakdown);
+	}
 
-        return UserOrdersResponse.builder()
-                .userId(userId)
-                .username(user.getUsername())
-                .totalOrders(orderResponses.size())
-                .totalAmount(UserOrdersResponse.calculateTotalAmount(orderResponses))
-                .orders(orderResponses)
-                .build();
-    }
+	@Override
+	@Transactional
+	public void deleteOrder(Long orderId)
+	{
+		if (!orderRepository.existsById(orderId))
+		{
+			throw ResourceNotFoundException.order(orderId);
+		}
+		orderRepository.deleteById(orderId);
+	}
 
-    @Override
-    public OrderResponse getOrderById(Long orderId) {
-        Order order = orderRepository.findByIdWithDetails(orderId)
-                .orElseThrow(() -> ResourceNotFoundException.order(orderId));
+	@Override
+	public UserOrdersResponse getOrdersByUserId(Long userId)
+	{
+		User user = userRepository.findById(userId)
+				.orElseThrow(() -> ResourceNotFoundException.user(userId));
 
-        PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
-        return OrderResponse.fromEntity(order, breakdown);
-    }
+		List<Order> orders = orderRepository.findByUserIdWithProductAndCategory(userId);
 
-    private void publishOrderCreatedEvent(Order order) {
-        eventPublisher.publishEvent(new OrderCreatedEvent(this, order));
-    }
+		List<OrderResponse> orderResponses = orders.stream()
+				.map(order -> {
+					PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
+					return OrderResponse.fromEntity(order, breakdown);
+				})
+				.collect(Collectors.toList());
 
-    private void publishStatusChangeEvents(Order order, Order.OrderStatus previousStatus, Order.OrderStatus newStatus) {
-        if (newStatus == null || newStatus == previousStatus) {
-            return;
-        }
-        switch (newStatus) {
-            case SHIPPED -> eventPublisher.publishEvent(new OrderShippedEvent(this, order));
-            case CANCELLED -> eventPublisher.publishEvent(new OrderCancelledEvent(this, order));
-            default -> { }
-        }
-    }
+		return UserOrdersResponse.builder()
+				.userId(userId)
+				.username(user.getUsername())
+				.totalOrders(orderResponses.size())
+				.totalAmount(UserOrdersResponse.calculateTotalAmount(orderResponses))
+				.orders(orderResponses)
+				.build();
+	}
+
+	@Override
+	public OrderResponse getOrderById(Long orderId)
+	{
+		Order order = orderRepository.findByIdWithDetails(orderId)
+				.orElseThrow(() -> ResourceNotFoundException.order(orderId));
+
+		PriceBreakdown breakdown = priceCalculationService.getPriceBreakdown(order);
+		return OrderResponse.fromEntity(order, breakdown);
+	}
+
+	private void publishOrderCreatedEvent(Order order)
+	{
+		eventPublisher.publishEvent(new OrderCreatedEvent(this, order));
+	}
+
+	private void publishStatusChangeEvents(Order order, Order.OrderStatus previousStatus, Order.OrderStatus newStatus)
+	{
+		if (newStatus == null || newStatus == previousStatus)
+		{
+			return;
+		}
+		switch (newStatus)
+		{
+			case SHIPPED -> eventPublisher.publishEvent(new OrderShippedEvent(this, order));
+			case CANCELLED -> eventPublisher.publishEvent(new OrderCancelledEvent(this, order));
+			default ->
+			{
+			}
+		}
+	}
 }
