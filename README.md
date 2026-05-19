@@ -1,6 +1,6 @@
-# Interview API Demo
+# Spring Pattern Cookbook
 
-> **Spring Boot 後端設計模式作品集** — 不是面試題庫，是「6 個面試常問場景」的**可跑、有測試、有 git history** 的完整實作。
+> **Spring Boot 後端設計模式作品集** — 6 個企業級常見場景的**可跑、有測試、有 git history** 的完整實作。
 >
 > 給想看我 Java 後端能力的人：直接 clone 起來跑，每個 feature 都在獨立 branch、有自己的 merge commit，commit message 帶設計意圖。
 
