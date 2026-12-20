@@ -4,7 +4,7 @@
 >
 > 給想看我 Java 後端能力的人：直接 clone 起來跑，每個 feature 都在獨立 branch、有自己的 merge commit，commit message 帶設計意圖。
 
-**作者**：陳彥彤 YC（Java 後端 8 年）｜[bobchen184@gmail.com](mailto:bobchen184@gmail.com) ｜ [品牌站](https://yanchen184.github.io/ai-lecturer-bob/)
+**作者**：陳彥彤 YC（Java 後端 8 年）｜[bobchen184@gmail.com](mailto:bobchen184@gmail.com) ｜ [品牌站](https://yanchen.app/)
 
 ---
 
